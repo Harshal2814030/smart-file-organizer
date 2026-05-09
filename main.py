@@ -1,46 +1,61 @@
 import os
 import shutil
 
-# Folder path
-source_folder = input("Enter folder path: ")
+# Folder to organize
+source_folder = input("Enter folder path to organize: ")
 
-# File categories
+# File type categories
 file_types = {
-    "Images": [".jpg", ".png", ".jpeg", ".gif"],
+    "Images": [".jpg", ".jpeg", ".png", ".gif"],
     "Documents": [".pdf", ".docx", ".txt"],
     "Videos": [".mp4", ".mkv"],
+    "Music": [".mp3"],
     "Code": [".py", ".java", ".cpp"],
-    "Archives": [".zip", ".rar"]
 }
 
+def move_file(file_path, destination_folder):
+    # Create destination folder if it doesn't exist
+    os.makedirs(destination_folder, exist_ok=True)
+
+    filename = os.path.basename(file_path)
+    name, extension = os.path.splitext(filename)
+
+    destination_path = os.path.join(destination_folder, filename)
+
+    counter = 1
+
+    # Handle duplicate files
+    while os.path.exists(destination_path):
+        new_filename = f"{name}({counter}){extension}"
+        destination_path = os.path.join(destination_folder, new_filename)
+        counter += 1
+
+    shutil.move(file_path, destination_path)
+
+    print(f"Moved: {filename} → {destination_folder}")
+
 # Organize files
-for file in os.listdir(source_folder):
-    file_path = os.path.join(source_folder, file)
+for filename in os.listdir(source_folder):
+    file_path = os.path.join(source_folder, filename)
 
-    if os.path.isfile(file_path):
-        extension = os.path.splitext(file)[1].lower()
+    # Skip folders
+    if os.path.isdir(file_path):
+        continue
 
-        moved = False
+    _, extension = os.path.splitext(filename)
 
-        for folder, extensions in file_types.items():
-            if extension in extensions:
-                folder_path = os.path.join(source_folder, folder)
+    moved = False
 
-                if not os.path.exists(folder_path):
-                    os.makedirs(folder_path)
+    for folder_name, extensions in file_types.items():
+        if extension.lower() in extensions:
+            destination_folder = os.path.join(source_folder, folder_name)
+            move_file(file_path, destination_folder)
+            moved = True
+            break
 
-                shutil.move(file_path, os.path.join(folder_path, file))
-                print(f"Moved {file} -> {folder}")
-                moved = True
-                break
+    # Uncategorized files
+    if not moved:
+        other_folder = os.path.join(source_folder, "Others")
+        move_file(file_path, other_folder)
 
-        if not moved:
-            other_folder = os.path.join(source_folder, "Others")
-
-            if not os.path.exists(other_folder):
-                os.makedirs(other_folder)
-
-            shutil.move(file_path, os.path.join(other_folder, file))
-            print(f"Moved {file} -> Others")
-
-print("Organization Complete!")
+print("Files organized successfully!")
